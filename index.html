@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionnaire de Tâches</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .task-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .add-task-btn {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #dfe1e6;
+            background: transparent;
+            color: #5e6c84;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            transition: all 0.2s ease;
+        }
+        
+        .add-task-btn:hover {
+            background: #f4f5f7;
+            border-color: #c1c7d0;
+        }
+        
+        .task-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #172b4d;
+            line-height: 1.4;
+        }
+        
+        .task-description {
+            color: #5e6c84;
+            font-size: 12px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        
+        .task-labels {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .task-label {
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .label-marketing {
+            background: #61bd4f;
+            color: white;
+        }
+        
+        .label-design {
+            background: #0079bf;
+            color: white;
+        }
+        
+        .label-development {
+            background: #eb5a46;
+            color: white;
+        }
+        
+        .label-urgent {
+            background: #f2d600;
+            color: #172b4d;
+        }
+        
+        .task-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+        
+        .task-date {
+            font-size: 11px;
+            color: #5e6c84;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .task-actions button {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 3px;
+        }
+        
+        
+        .form-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        button {
+            background-color: #3b82f6;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        
+        button:hover {
+            background-color: #2563eb;
+        }
+        
+        .btn-edit {
+            background-color: #f59e0b;
+        }
+        
+        .btn-edit:hover {
+            background-color: #d97706;
+        }
+        
+        .btn-delete {
+            background-color: #ef4444;
+        }
+        
+        .btn-delete:hover {
+            background-color: #dc2626;
+        }
+        
+        .board-container {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            overflow-x: auto;
+            min-height: 600px;
+        }
+        
+        .column {
+            flex: 1;
+            min-width: 300px;
+            background: #ebecf0;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .column-header {
+            font-weight: bold;
+            color: #172b4d;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .task-count {
+            background: #dfe1e6;
+            color: #172b4d;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        
+        .tasks-list {
+            min-height: 400px;
+        }
+        
+        .task-card {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        h1, h2 {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div x-data="taskManager()">
+        <h1>Gestionnaire de Tâches</h1>
+        
+        <!-- Tableau Trello -->
+        <div class="board-container">
+            <!-- Colonne À faire -->
+            <div class="column">
+                <div class="column-header">
+                    <span>À faire</span>
+                    <span class="task-count" x-text="getTasksByStatus('À faire').length"></span>
+                </div>
+                <div class="tasks-list">
+                    <template x-for="task in getTasksByStatus('À faire')" :key="task.id">
+                        <div class="task-card" @click="editTask(task)">
+                            <div class="task-title" x-text="task.title"></div>
+                            <div class="task-description" x-text="task.description"></div>
+                            <div class="task-labels" x-show="task.labels && task.labels.length > 0">
+                                <template x-for="label in task.labels" :key="label">
+                                    <span class="task-label" :class="'label-' + label" x-text="label"></span>
+                                </template>
+                            </div>
+                            <div class="task-footer">
+                                <div class="task-date" x-show="task.date" x-text="task.date"></div>
+                                <div class="task-actions">
+                                    <button class="btn-edit" @click.stop="editTask(task)">modiffier</button>
+                                    <button class="btn-delete" @click.stop="deleteTask(task.id)">supprimer</button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <button class="add-task-btn" @click="showAddTaskForm('À faire')">+ Ajouter une carte</button>
+                </div>
+            </div>
+            
+            <!-- Colonne En cours -->
+            <div class="column">
+                <div class="column-header">
+                    <span>En cours</span>
+                    <span class="task-count" x-text="getTasksByStatus('En cours').length"></span>
+                </div>
+                <div class="tasks-list">
+                    <template x-for="task in getTasksByStatus('En cours')" :key="task.id">
+                        <div class="task-card" @click="editTask(task)">
+                            <div class="task-title" x-text="task.title"></div>
+                            <div class="task-description" x-text="task.description"></div>
+                            <div class="task-labels" x-show="task.labels && task.labels.length > 0">
+                                <template x-for="label in task.labels" :key="label">
+                                    <span class="task-label" :class="'label-' + label" x-text="label"></span>
+                                </template>
+                            </div>
+                            <div class="task-footer">
+                                <div class="task-date" x-show="task.date" x-text="task.date"></div>
+                                <div class="task-actions">
+                                    <button class="btn-edit" @click.stop="editTask(task)">modiffier</button>
+                                    <button class="btn-delete" @click.stop="deleteTask(task.id)">supprimer</button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <button class="add-task-btn" @click="showAddTaskForm('En cours')">+ Ajouter une carte</button>
+                </div>
+            </div>
+            
+            <!-- Colonne Terminé -->
+            <div class="column">
+                <div class="column-header">
+                    <span>Terminé</span>
+                    <span class="task-count" x-text="getTasksByStatus('Terminé').length"></span>
+                </div>
+                <div class="tasks-list">
+                    <template x-for="task in getTasksByStatus('Terminé')" :key="task.id">
+                        <div class="task-card" @click="editTask(task)">
+                            <div class="task-title" x-text="task.title"></div>
+                            <div class="task-description" x-text="task.description"></div>
+                            <div class="task-labels" x-show="task.labels && task.labels.length > 0">
+                                <template x-for="label in task.labels" :key="label">
+                                    <span class="task-label" :class="'label-' + label" x-text="label"></span>
+                                </template>
+                            </div>
+                            <div class="task-footer">
+                                <div class="task-date" x-show="task.date" x-text="task.date"></div>
+                                <div class="task-actions">
+                                    <button class="btn-edit" @click.stop="editTask(task)">modiffier</button>
+                                    <button class="btn-delete" @click.stop="deleteTask(task.id)">supprimer</button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <button class="add-task-btn" @click="showAddTaskForm('Terminé')">+ Ajouter une carte</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Formulaire modal pour ajouter/modifier -->
+        <div class="form-container" x-show="showForm" x-transition>
+            <h2 x-text="editingTask ? 'Modifier une carte' : 'Ajouter une nouvelle carte'"></h2>
+            <form @submit.prevent="editingTask ? updateTask() : addTask()">
+                <div class="form-group">
+                    <label for="title">Titre:</label>
+                    <input 
+                        type="text" 
+                        id="title" 
+                        x-model="newTask.title" 
+                        required
+                        placeholder="Entrez le titre de la tâche">
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">Description:</label>
+                    <textarea 
+                        id="description" 
+                        x-model="newTask.description" 
+                        rows="3"
+                        placeholder="Entrez la description de la tâche"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="status">Statut:</label>
+                    <select id="status" x-model="newTask.status">
+                        <option value="À faire">À faire</option>
+                        <option value="En cours">En cours</option>
+                        <option value="Terminé">Terminé</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Labels:</label>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <label><input type="checkbox" x-model="newTask.labels" value="marketing"> Marketing</label>
+                        <label><input type="checkbox" x-model="newTask.labels" value="design"> Design</label>
+                        <label><input type="checkbox" x-model="newTask.labels" value="development"> Développement</label>
+                        <label><input type="checkbox" x-model="newTask.labels" value="urgent"> Urgent</label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="date">Date d'échéance:</label>
+                    <input type="date" id="date" x-model="newTask.date">
+                </div>
+                
+                <button type="submit" x-text="editingTask ? 'Mettre à jour' : 'Ajouter la carte'"></button>
+                <button type="button" @click="cancelForm()">Annuler</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function taskManager() {
+            return {
+                tasks: [
+                    {
+                        id: 1,
+                        title: 'Créer le logo',
+                        description: 'Design du logo pour la nouvelle marque',
+                        status: 'À faire',
+                        labels: ['design', 'urgent'],
+                        date: '2024-01-20'
+                    },
+                    {
+                        id: 2,
+                        title: 'Développer l\'API',
+                        description: 'Création des endpoints REST',
+                        status: 'En cours',
+                        labels: ['development'],
+                        date: '2024-01-25'
+                    },
+                    {
+                        id: 3,
+                        title: 'Campagne marketing',
+                        description: 'Lancement sur les réseaux sociaux',
+                        status: 'Terminé',
+                        labels: ['marketing'],
+                        date: '2024-01-15'
+                    }
+                ],
+                newTask: {
+                    title: '',
+                    description: '',
+                    status: 'À faire',
+                    labels: [],
+                    date: ''
+                },
+                editingTask: null,
+                showForm: false,
+                
+                getTasksByStatus(status) {
+                    return this.tasks.filter(task => task.status === status);
+                },
+                
+                showAddTaskForm(status) {
+                    this.editingTask = null;
+                    this.newTask = {
+                        title: '',
+                        description: '',
+                        status: status,
+                        labels: [],
+                        date: ''
+                    };
+                    this.showForm = true;
+                },
+                
+                addTask() {
+                    if (this.newTask.title) {
+                        const task = {
+                            id: Date.now(),
+                            title: this.newTask.title,
+                            description: this.newTask.description,
+                            status: this.newTask.status,
+                            labels: this.newTask.labels,
+                            date: this.newTask.date
+                        };
+                        this.tasks.push(task);
+                        this.cancelForm();
+                    }
+                },
+                
+                editTask(task) {
+                    this.editingTask = task;
+                    this.newTask = {
+                        title: task.title,
+                        description: task.description,
+                        status: task.status,
+                        labels: task.labels || [],
+                        date: task.date || ''
+                    };
+                    this.showForm = true;
+                },
+                
+                updateTask() {
+                    if (this.editingTask && this.newTask.title) {
+                        const index = this.tasks.findIndex(t => t.id === this.editingTask.id);
+                        if (index !== -1) {
+                            this.tasks[index] = {
+                                ...this.tasks[index],
+                                title: this.newTask.title,
+                                description: this.newTask.description,
+                                status: this.newTask.status,
+                                labels: this.newTask.labels,
+                                date: this.newTask.date
+                            };
+                        }
+                        this.cancelForm();
+                    }
+                },
+                
+                cancelForm() {
+                    this.showForm = false;
+                    this.editingTask = null;
+                    this.newTask = {
+                        title: '',
+                        description: '',
+                        status: 'À faire',
+                        labels: [],
+                        date: ''
+                    };
+                },
+                
+                deleteTask(id) {
+                    this.tasks = this.tasks.filter(task => task.id !== id);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
